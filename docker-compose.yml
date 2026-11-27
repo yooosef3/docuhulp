@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: docuhulp_dev
       POSTGRES_DB: docuhulp
     ports:
-      - "5432:5432"
+      - "5440:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     mem_limit: 512m
