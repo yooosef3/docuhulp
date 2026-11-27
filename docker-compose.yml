@@ -1,0 +1,27 @@
+# Lightweight local stack. Ollama runs natively on the host (not in Docker) to save RAM.
+# Queue = pg-boss on Postgres, so no Redis needed.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: docuhulp-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: docuhulp
+      POSTGRES_PASSWORD: docuhulp_dev
+      POSTGRES_DB: docuhulp
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    mem_limit: 512m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - max_connections=30
+
+volumes:
+  pgdata:
