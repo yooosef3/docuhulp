@@ -4,9 +4,10 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DbModule } from './db/db.module';
 import { HealthController } from './health/health.controller';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), DbModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), DbModule, AuthModule],
   controllers: [AppController, HealthController],
   providers: [AppService],
 })

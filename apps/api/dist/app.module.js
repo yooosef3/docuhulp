@@ -13,12 +13,13 @@ const app_controller_1 = require("./app.controller");
 const app_service_1 = require("./app.service");
 const db_module_1 = require("./db/db.module");
 const health_controller_1 = require("./health/health.controller");
+const auth_module_1 = require("./auth/auth.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
-        imports: [config_1.ConfigModule.forRoot({ isGlobal: true }), db_module_1.DbModule],
+        imports: [config_1.ConfigModule.forRoot({ isGlobal: true }), db_module_1.DbModule, auth_module_1.AuthModule],
         controllers: [app_controller_1.AppController, health_controller_1.HealthController],
         providers: [app_service_1.AppService],
     })
