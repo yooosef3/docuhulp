@@ -21,6 +21,9 @@ export const documents = pgTable('documents', {
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   filename: text('filename').notNull(),
+  storedName: text('stored_name').notNull(),
+  mimeType: text('mime_type').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
   docType: text('doc_type').notNull().default('unknown'),
   status: text('status').notNull().default('uploaded'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
