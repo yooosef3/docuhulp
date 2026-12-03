@@ -15,6 +15,7 @@ const app_service_1 = require("./app.service");
 const db_module_1 = require("./db/db.module");
 const health_controller_1 = require("./health/health.controller");
 const auth_module_1 = require("./auth/auth.module");
+const ingest_module_1 = require("./ingest/ingest.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -25,6 +26,7 @@ exports.AppModule = AppModule = __decorate([
             db_module_1.DbModule,
             auth_module_1.AuthModule,
             documents_module_1.DocumentsModule,
+            ingest_module_1.IngestModule,
         ],
         controllers: [app_controller_1.AppController, health_controller_1.HealthController],
         providers: [app_service_1.AppService],

@@ -27,6 +27,8 @@ export const documents = pgTable('documents', {
   docType: text('doc_type').notNull().default('unknown'),
   status: text('status').notNull().default('uploaded'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
+  pageCount: integer('page_count'),
+  errorMessage: text('error_message'),
 });
 
 export const chunks = pgTable(
@@ -37,6 +39,7 @@ export const chunks = pgTable(
       .notNull()
       .references(() => documents.id, { onDelete: 'cascade' }),
     position: integer('position').notNull(),
+    heading: text('heading'),
     content: text('content').notNull(),
     embedding: vector('embedding', { dimensions: 384 }),
   },
