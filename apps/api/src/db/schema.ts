@@ -4,6 +4,7 @@ import {
   text,
   timestamp,
   integer,
+  jsonb,
   vector,
   index,
 } from 'drizzle-orm/pg-core';
@@ -29,6 +30,7 @@ export const documents = pgTable('documents', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   pageCount: integer('page_count'),
   errorMessage: text('error_message'),
+  facts: jsonb('facts'),
 });
 
 export const chunks = pgTable(
@@ -50,3 +52,18 @@ export const chunks = pgTable(
     ),
   ],
 );
+
+export const alerts = pgTable('alerts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  documentId: uuid('document_id')
+    .notNull()
+    .references(() => documents.id, { onDelete: 'cascade' }),
+  ruleId: text('rule_id').notNull(),
+  severity: text('severity').notNull(),
+  title: text('title').notNull(),
+  explanation: text('explanation').notNull(),
+  chunkPosition: integer('chunk_position'),
+  sources: jsonb('sources').$type<string[]>().notNull().default([]),
+  lastVerified: text('last_verified').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});

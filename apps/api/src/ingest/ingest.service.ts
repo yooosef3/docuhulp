@@ -10,7 +10,9 @@ import { readFile } from 'fs/promises';
 import { join } from 'path';
 import { DB } from '../db/db.module';
 import type { Database } from '../db/db.module';
-import { chunks, documents } from '../db/schema';
+import { alerts, chunks, documents } from '../db/schema';
+import { extractFacts } from '../rules/facts';
+import { evaluateRules } from '../rules/rules';
 import { detectDocType, splitIntoClauses } from './text';
 
 // Import the file directly: the package's index runs debug code on load
@@ -20,6 +22,16 @@ const pdfParse = require('pdf-parse/lib/pdf-parse.js') as (
 ) => Promise<{ text: string; numpages: number }>;
 
 const STORAGE_DIR = join(process.cwd(), 'storage');
+
+// pdf-parse (old pdf.js) sometimes throws "bad XRef entry" on the first
+// attempt and succeeds on the next one. A truly broken file fails both times.
+async function parsePdf(buffer: Buffer) {
+  try {
+    return await pdfParse(buffer);
+  } catch {
+    return await pdfParse(buffer);
+  }
+}
 
 type Job = { id: string; stored_name: string; mime_type: string };
 
@@ -81,7 +93,7 @@ export class IngestService implements OnModuleInit, OnModuleDestroy {
         throw new Error('Image OCR is not available yet');
       }
       const buffer = await readFile(join(STORAGE_DIR, job.stored_name));
-      const parsed = await pdfParse(buffer);
+      const parsed = await parsePdf(buffer);
       const text = parsed.text.trim();
 
       if (text.length < 30 * parsed.numpages) {
@@ -91,6 +103,14 @@ export class IngestService implements OnModuleInit, OnModuleDestroy {
       }
       const clauses = splitIntoClauses(text);
       if (clauses.length === 0) throw new Error('No readable clauses found');
+
+      const docType = detectDocType(text);
+      const facts = extractFacts(
+        clauses.map((c, i) => ({ position: i, content: c.content })),
+      );
+      // The rules only apply to rental contracts
+      const findings =
+        docType === 'rental_contract' ? evaluateRules(facts) : [];
 
       await this.db.transaction(async (tx) => {
         await tx.delete(chunks).where(eq(chunks.documentId, job.id));
@@ -102,18 +122,36 @@ export class IngestService implements OnModuleInit, OnModuleDestroy {
             content: c.content,
           })),
         );
+        await tx.delete(alerts).where(eq(alerts.documentId, job.id));
+        if (findings.length > 0) {
+          await tx.insert(alerts).values(
+            findings.map((f) => ({
+              documentId: job.id,
+              ruleId: f.ruleId,
+              severity: f.severity,
+              title: f.title,
+              explanation: f.explanation,
+              chunkPosition: f.position,
+              sources: f.sources,
+              lastVerified: f.lastVerified,
+            })),
+          );
+        }
         await tx
           .update(documents)
           .set({
             status: 'ready',
-            docType: detectDocType(text),
+            docType,
             pageCount: parsed.numpages,
+            facts,
             errorMessage: null,
           })
           .where(eq(documents.id, job.id));
       });
       // Never log document text: it is personal data
-      this.log.log(`Document ${job.id} ready: ${clauses.length} clauses`);
+      this.log.log(
+        `Document ${job.id} ready: ${clauses.length} clauses, ${findings.length} alerts`,
+      );
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       this.log.warn(`Document ${job.id} failed: ${message}`);
