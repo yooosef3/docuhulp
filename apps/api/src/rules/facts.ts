@@ -52,16 +52,19 @@ const RE = {
   ],
   depositAmount: new RegExp(String.raw`waarborgsom[^€]{0,160}?${AMOUNT}`, 'iu'),
   depositMonths: new RegExp(
-    String.raw`waarborgsom[^.]{0,80}?${WORD}\s+maanden?\s+(?:kale\s+)?huur`,
+    String.raw`waarborgsom[^.]{0,80}?${WORD}\s+maand(?:en)?\s+(?:kale\s+)?huur`,
     'iu',
   ),
   term: new RegExp(
-    String.raw`(?:duur|looptijd)\s+van\s+${WORD}\s+maanden`,
+    String.raw`(?:duur|looptijd)\s+van\s+${WORD}\s+maand(?:en)?`,
     'iu',
   ),
-  notice: new RegExp(String.raw`opzegtermijn\s+van\s+${WORD}\s+maanden?`, 'iu'),
+  notice: new RegExp(
+    String.raw`opzegtermijn\s+van\s+${WORD}\s+maand(?:en)?`,
+    'iu',
+  ),
   earlyFee: new RegExp(
-    String.raw`vergoeding\s+van\s+${WORD}\s+maanden?\s+huur`,
+    String.raw`vergoeding\s+van\s+${WORD}\s+maand(?:en)?\s+huur`,
     'iu',
   ),
   penalty: new RegExp(String.raw`boete[^€]{0,100}?${AMOUNT}\s*per\s+dag`, 'iu'),

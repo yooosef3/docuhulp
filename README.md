@@ -17,3 +17,9 @@ Work in progress.
 - OCR for scans and photos
 - Plain-language summaries and Q&A with a local LLM
 - Next.js UI
+
+## Rule engine quality
+
+Evaluated on 13 synthetic Dutch rental contracts (see `apps/api/evals/report.md`).
+Fact extraction: 95% F1. Alerts: 87% F1. Known failure modes are documented in the report.
+The eval runs with `pnpm test` and fails if quality drops.
