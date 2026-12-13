@@ -123,7 +123,7 @@ describe('Rule engine eval', () => {
 
     // Regression gates: raise these as the engine improves
     expect(facts.recall).toBeGreaterThanOrEqual(0.9);
-    expect(alerts.recall).toBeGreaterThanOrEqual(0.8);
-    expect(alerts.precision).toBeGreaterThanOrEqual(0.9);
+    expect(alerts.recall).toBeGreaterThanOrEqual(0.9);
+    expect(alerts.precision).toBeGreaterThanOrEqual(0.95);
   });
 });

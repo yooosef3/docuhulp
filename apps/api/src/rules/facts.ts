@@ -56,7 +56,7 @@ const RE = {
     'iu',
   ),
   term: new RegExp(
-    String.raw`(?:duur|looptijd)\s+van\s+${WORD}\s+maand(?:en)?`,
+    String.raw`(?:duur|looptijd)\s+van\s+${WORD}\s+(maanden|jaren|jaar)`,
     'iu',
   ),
   notice: new RegExp(
@@ -69,6 +69,30 @@ const RE = {
   ),
   penalty: new RegExp(String.raw`boete[^€]{0,100}?${AMOUNT}\s*per\s+dag`, 'iu'),
 };
+
+// "huur" as its own word: matches huur, huurprijs, huurverhoging but not "verhuurder"
+const RENT_WORD = /\bhuur(?:prijs|verhoging)?\b/i;
+const CHANGE_WORD = /verhoog|verhog|aanpas|aangepast|wijzig|verander/i;
+const UNRESTRICTED = [
+  /ongeacht\s+(?:het\s+)?wettelijk/i,
+  /percentage\s+van\s+zijn\s+keuze/i,
+  /naar\s+eigen\s+inzicht/i,
+  /naar\s+believen/i,
+  /zonder\s+(?:enige\s+)?beperking/i,
+  /te\s+allen\s+tijde/i,
+];
+
+// One sentence must talk about changing the rent AND say that nothing limits it
+function isUncappedIncrease(text: string): boolean {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .some(
+      (sentence) =>
+        RENT_WORD.test(sentence) &&
+        CHANGE_WORD.test(sentence) &&
+        UNRESTRICTED.some((re) => re.test(sentence)),
+    );
+}
 
 export function extractFacts(clauses: ClauseInput[]): Facts {
   const facts: Facts = {};
@@ -97,8 +121,11 @@ export function extractFacts(clauses: ClauseInput[]): Facts {
 
     if (!facts.termMonths) {
       const m = RE.term.exec(text);
-      const value = m ? toNumber(m[1]) : undefined;
-      if (value !== undefined) facts.termMonths = { value, position };
+      const n = m ? toNumber(m[1]) : undefined;
+      if (m && n !== undefined) {
+        const value = m[2].toLowerCase() === 'maanden' ? n : n * 12;
+        facts.termMonths = { value, position };
+      }
     }
 
     if (!facts.noticeMonths) {
@@ -119,14 +146,7 @@ export function extractFacts(clauses: ClauseInput[]): Facts {
       if (value !== undefined) facts.latePenaltyPerDay = { value, position };
     }
 
-    if (
-      !facts.uncappedRentIncrease &&
-      /huur/i.test(text) &&
-      /verhog/i.test(text) &&
-      (/ongeacht\s+(?:het\s+)?wettelijk/i.test(text) ||
-        /percentage\s+van\s+zijn\s+keuze/i.test(text) ||
-        /naar\s+eigen\s+inzicht/i.test(text))
-    ) {
+    if (!facts.uncappedRentIncrease && isUncappedIncrease(text)) {
       facts.uncappedRentIncrease = { value: true, position };
     }
   }
